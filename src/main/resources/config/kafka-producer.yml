@@ -1,0 +1,46 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nishakardb}
+    username: ${SPRING_DATASOURCE_USERNAME:nishakar}
+    password: ${SPRING_DATASOURCE_PASSWORD:root@123}
+  jpa:
+    properties:
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      # Idempotent producer key settings
+      enable-idempotence: true         # Enables exactly-once delivery guarantee
+      acks: all                        # Required for idempotency (waits for all in-sync replicas)
+      retries: 2147483647              # Integer.MAX_VALUE — unlimited retries
+      max-in-flight-requests-per-connection: 5  # Max 5 for idempotency (Kafka 1.1+)
+
+      # Serialization
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+      # Batching & throughput tuning
+      batch-size: 16384                # 16 KB batch size
+      linger-ms: 5                     # Wait up to 5ms to fill a batch
+      buffer-memory: 33554432          # 32 MB buffer
+      compression-type: snappy        # Compress batches
+
+      # Delivery timeout — must be > request.timeout.ms + linger.ms
+      properties:
+        delivery.timeout.ms: 120000    # 2 minutes
+        request.timeout.ms: 30000      # 30 seconds
+        transaction.timeout.ms: 60000  # 1 minute
+
+app:
+  kafka:
+    topic: test-topic
+    kafka-event-topic: kafka-event-topic
+    partitions: 3
+    replication-factor: 1
+
+#logging:
+#  level:
+#    org.apache.kafka: INFO
+#    com.example.kafka: DEBUG

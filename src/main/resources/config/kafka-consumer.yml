@@ -1,0 +1,79 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nishakardb}
+    username: ${SPRING_DATASOURCE_USERNAME:nishakar}
+    password: ${SPRING_DATASOURCE_PASSWORD:root@123}
+  jpa:
+    properties:
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      auto-offset-reset: earliest          # start from beginning if no committed offset
+      enable-auto-commit: false            # ✅ MUST be false for manual offset commit
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+    listener:
+      ack-mode: MANUAL_IMMEDIATE           # ✅ commit offset only when manually acknowledged
+      missing-topics-fatal: false          # don't crash if topic doesn't exist yet
+
+    producer:
+      bootstrap-servers: localhost:9092
+      # Idempotent producer key settings
+      enable-idempotence: true         # Enables exactly-once delivery guarantee
+      acks: all                        # Required for idempotency (waits for all in-sync replicas)
+      retries: 2147483647              # Integer.MAX_VALUE — unlimited retries
+      max-in-flight-requests-per-connection: 5  # Max 5 for idempotency (Kafka 1.1+)
+      # Serialization
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      # Batching & throughput tuning
+      batch-size: 16384                # 16 KB batch size
+      linger-ms: 5                     # Wait up to 5ms to fill a batch
+      buffer-memory: 33554432          # 32 MB buffer
+      compression-type: snappy        # Compress batches
+      # Delivery timeout — must be > request.timeout.ms + linger.ms
+      properties:
+        delivery.timeout.ms: 120000    # 2 minutes
+        request.timeout.ms: 30000      # 30 seconds
+        transaction.timeout.ms: 60000  # 1 minute
+
+app:
+  kafka:
+    test:
+      topic: test-topic
+      dlt-topic: test-topic.DLT
+      group-id: test-consumer-group
+      concurrency: 3                  # 3 concurrent listener threads (match partition count)
+      poll-timeout: 3000              # how long to block waiting for records
+      max-poll-records: 10            # process 10 records per poll
+      fetch-min-size: 1               # fetch at least 1 byte
+      fetch-max-wait-ms: 500          # wait up to 500ms to fill fetch
+      heartbeat-interval-ms: 3000     # must be < session.timeout.ms / 3
+      session-timeout-ms: 30000       # consumer removed from group after this
+      max-poll-interval-ms: 300000    # max time between polls before rebalance
+      isolation-level: read_committed # only read committed transactional messages
+    kafkaEvent:
+      topic: kafka-event-topic
+      dlt-topic: kafka-event-topic.DLT
+      group-id: kafka-event-group
+      concurrency: 6                  # 3 concurrent listener threads (match partition count)
+      poll-timeout: 3000              # how long to block waiting for records
+      max-poll-records: 50            # process 10 records per poll
+      fetch-min-size: 1               # fetch at least 1 byte
+      fetch-max-wait-ms: 200          # wait up to 200ms to fill fetch
+      heartbeat-interval-ms: 3000     # must be < session.timeout.ms / 3
+      session-timeout-ms: 45000       # consumer removed from group after this
+      max-poll-interval-ms: 600000    # max time between polls before rebalance
+      isolation-level: read_committed # only read committed transactional messages
+    retry:
+      max-attempts: 3
+      backoff-ms: 1000
+
+#logging:
+#  level:
+#    org.apache.kafka: INFO
+#    com.example.kafka: DEBUG
