@@ -6,11 +6,18 @@ spring:
   jpa:
     properties:
       hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+      hibernate.jdbc.batch_size: 1000
+      hibernate.order_inserts: true
     hibernate:
       ddl-auto: update
       jdbc:
         batch_size: 1000
       order_inserts: true
       generate_statistics: true
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false
 test:
   name: "Nishakar Subramanyam"
